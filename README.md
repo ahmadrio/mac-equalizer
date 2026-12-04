@@ -1,0 +1,44 @@
+# MacEqualizer
+
+Equalizer 10 band gratis untuk macOS. Bekerja untuk **semua suara** di Mac (Spotify, YouTube, Zoom, game, dan lainnya) langsung dari menu bar, tanpa driver tambahan.
+
+*Free 10-band system-wide equalizer for macOS, living in the menu bar. No extra audio driver needed.*
+
+## Fitur / Features
+
+- EQ 10 band (32 Hz – 16 kHz), ±12 dB, langkah 0,5 dB
+- Preamp + opsi **Auto preamp**: preamp otomatis turun sebesar puncak kurva EQ (termasuk band berdekatan yang saling menumpuk) setiap slider, preset, atau perangkat output berubah, supaya suara tidak pecah
+- 11 preset bawaan (Flat, Bass Boost, Vokal, Podcast, Rock, dll) dan preset buatan sendiri
+- Otomatis pindah saat output berganti (speaker → headphone/AirPods)
+- Opsi buka otomatis saat login
+- Pengaturan tersimpan otomatis
+
+## Kebutuhan / Requirements
+
+- macOS 14.2 Sonoma atau lebih baru (memakai Core Audio Process Tap)
+- Xcode 16 atau lebih baru untuk build
+
+## Build
+
+1. Buka `MacEqualizer.xcodeproj` di Xcode.
+2. Pilih scheme **MacEqualizer**, lalu tekan **⌘R**.
+3. Ikon slider muncul di menu bar. Saat pertama dinyalakan, macOS meminta izin **System Audio Recording**. Pilih **Allow**.
+
+Kalau izin tidak sengaja ditolak: buka **System Settings → Privacy & Security → Screen & System Audio Recording**, lalu aktifkan MacEqualizer di bagian *System Audio Recording Only*.
+
+## Cara kerja / How it works
+
+1. Membuat *process tap* global (semua aplikasi kecuali MacEqualizer) dengan mode *muted when tapped*, jadi suara asli dibisukan selama EQ berjalan.
+2. Membuat *aggregate device* privat berisi tap tersebut + perangkat output default.
+3. Di IO proc, audio dari tap dilewatkan ke 10 filter biquad peaking (RBJ cookbook), lalu dikirim ke speaker.
+
+Saat EQ dimatikan atau aplikasi ditutup, tap dihapus dan suara kembali normal.
+
+## Catatan / Notes
+
+- Latensi bertambah sedikit (beberapa milidetik). Untuk musik dan video tidak terasa.
+- Audio hanya diproses di memori, tidak pernah direkam atau dikirim ke mana pun.
+
+## Lisensi / License
+
+MIT © 2026 Ahmad Rio
