@@ -24,6 +24,15 @@ Equalizer 10 band gratis untuk macOS. Bekerja untuk **semua suara** di Mac (Spot
 2. Pilih scheme **MacEqualizer**, lalu tekan **⌘R**.
 3. Ikon slider muncul di menu bar. Saat pertama dinyalakan, macOS meminta izin **System Audio Recording**. Pilih **Allow**.
 
+### Tanpa Xcode (hanya Command Line Tools)
+
+```sh
+./scripts/build.sh          # build ke build/Debug/MacEqualizer.app
+./scripts/build.sh --run    # tutup app yang berjalan, build, lalu buka
+```
+
+Script ini memakai `swiftc` dan tanda tangan ad-hoc, jadi macOS bisa meminta izin audio lagi setiap kali app di-build ulang.
+
 Kalau izin tidak sengaja ditolak: buka **System Settings → Privacy & Security → Screen & System Audio Recording**, lalu aktifkan MacEqualizer di bagian *System Audio Recording Only*.
 
 ## Cara kerja / How it works
