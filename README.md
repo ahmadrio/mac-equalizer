@@ -31,7 +31,10 @@ Equalizer 10 band gratis untuk macOS. Bekerja untuk **semua suara** di Mac (Spot
 ```sh
 ./scripts/build.sh          # build ke build/Debug/MacEqualizer.app
 ./scripts/build.sh --run    # tutup app yang berjalan, build, lalu buka
+./scripts/build.sh --release  # build universal (Apple Silicon + Intel) + zip untuk GitHub release
 ```
+
+Versi app diambil dari `MARKETING_VERSION` dan `CURRENT_PROJECT_VERSION` di `MacEqualizer.xcodeproj`, jadi untuk rilis baru cukup ubah dua nilai itu. Hasil `--release` ada di `build/Release/MacEqualizer-<versi>.zip` beserta SHA-256-nya.
 
 Icon aplikasi digambar oleh `scripts/make-icon.swift`. Setelah mengubahnya, jalankan `./scripts/make-icon.sh` untuk membuat ulang `Resources/AppIcon.icns` dan `docs/AppIcon.png`.
 
