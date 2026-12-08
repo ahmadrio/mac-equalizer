@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/AppIcon.png" width="160" alt="Icon MacEqualizer"></p>
+
 # MacEqualizer
 
 Equalizer 10 band gratis untuk macOS. Bekerja untuk **semua suara** di Mac (Spotify, YouTube, Zoom, game, dan lainnya) langsung dari menu bar, tanpa driver tambahan.
@@ -30,6 +32,8 @@ Equalizer 10 band gratis untuk macOS. Bekerja untuk **semua suara** di Mac (Spot
 ./scripts/build.sh          # build ke build/Debug/MacEqualizer.app
 ./scripts/build.sh --run    # tutup app yang berjalan, build, lalu buka
 ```
+
+Icon aplikasi digambar oleh `scripts/make-icon.swift`. Setelah mengubahnya, jalankan `./scripts/make-icon.sh` untuk membuat ulang `Resources/AppIcon.icns` dan `docs/AppIcon.png`.
 
 Script ini memakai `swiftc` dan tanda tangan ad-hoc, jadi macOS bisa meminta izin audio lagi setiap kali app di-build ulang.
 

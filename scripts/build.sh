@@ -27,6 +27,8 @@ fi
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+# Icon aplikasi (generate ulang dengan scripts/make-icon.sh).
+cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/"
 
 swiftc -swift-version 5 -Onone -g -DDEBUG \
   -target arm64-apple-macos14.2 -sdk "$SDK" \
@@ -42,8 +44,8 @@ pb "Add :CFBundleName string MacEqualizer"
 pb "Add :CFBundleDisplayName string MacEqualizer"
 pb "Add :CFBundlePackageType string APPL"
 pb "Add :CFBundleInfoDictionaryVersion string 6.0"
-pb "Add :CFBundleShortVersionString string 1.0.0"
-pb "Add :CFBundleVersion string 1"
+pb "Add :CFBundleShortVersionString string 1.0.1"
+pb "Add :CFBundleVersion string 2"
 pb "Add :LSMinimumSystemVersion string 14.2"
 pb "Add :LSApplicationCategoryType string public.app-category.music"
 pb "Add :NSHumanReadableCopyright string '© 2026 Ahmad Rio. MIT License.'"
