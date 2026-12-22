@@ -38,7 +38,7 @@ Versi app diambil dari `MARKETING_VERSION` dan `CURRENT_PROJECT_VERSION` di `Mac
 
 Icon aplikasi digambar oleh `scripts/make-icon.swift`. Setelah mengubahnya, jalankan `./scripts/make-icon.sh` untuk membuat ulang `Resources/AppIcon.icns` dan `docs/AppIcon.png`.
 
-Script ini memakai `swiftc` dan tanda tangan ad-hoc, jadi macOS bisa meminta izin audio lagi setiap kali app di-build ulang.
+Script ini memakai `swiftc` dan sertifikat lokal "MacEqualizer Signing". Kalau sertifikat itu tidak ada, script memakai tanda tangan ad-hoc, jadi macOS bisa meminta izin audio lagi setiap kali app di-build ulang.
 
 Kalau izin tidak sengaja ditolak: buka **System Settings → Privacy & Security → Screen & System Audio Recording**, lalu aktifkan MacEqualizer di bagian *System Audio Recording Only*.
 

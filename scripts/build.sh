@@ -86,7 +86,14 @@ pb "Add :LSApplicationCategoryType string public.app-category.music"
 pb "Add :NSHumanReadableCopyright string '© 2026 Ahmad Rio. MIT License.'"
 plutil -lint "$PLIST"
 
-codesign --force --sign - --options runtime \
+# Sertifikat yang tetap membuat identitas aplikasi, dan izin audio dari pengguna, sama di setiap versi.
+# Kalau tidak ada (Mac orang lain), kembali ke tanda tangan ad-hoc.
+SIGN_ID="MacEqualizer Signing"
+if ! grep -qF "\"$SIGN_ID\"" <<<"$(security find-identity -p codesigning)"; then
+  echo "PERINGATAN: sertifikat \"$SIGN_ID\" tidak ada, memakai ad-hoc. Jangan rilis hasil build ini." >&2
+  SIGN_ID="-"
+fi
+codesign --force --sign "$SIGN_ID" --options runtime \
   --entitlements "$ROOT/scripts/MacEqualizer.entitlements" "$APP"
 codesign --verify --strict "$APP"
 echo "BUILD OK: $APP ($(lipo -archs "$APP/Contents/MacOS/MacEqualizer"))"
