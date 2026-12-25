@@ -87,6 +87,8 @@ pb "Add :NSHumanReadableCopyright string '© 2026 Ahmad Rio. MIT License.'"
 plutil -lint "$PLIST"
 
 # Sertifikat yang tetap membuat identitas aplikasi, dan izin audio dari pengguna, sama di setiap versi.
+# Pembaruan otomatis (UpdateInstaller.swift) juga hanya menerima app dengan sertifikat ini. Kalau hilang,
+# semua pengguna harus memasang versi berikutnya secara manual, jadi simpan cadangannya.
 # Kalau tidak ada (Mac orang lain), kembali ke tanda tangan ad-hoc.
 SIGN_ID="MacEqualizer Signing"
 if ! grep -qF "\"$SIGN_ID\"" <<<"$(security find-identity -p codesigning)"; then
@@ -99,6 +101,7 @@ codesign --verify --strict "$APP"
 echo "BUILD OK: $APP ($(lipo -archs "$APP/Contents/MacOS/MacEqualizer"))"
 
 if [[ "$MODE" == "--release" ]]; then
+  # Nama zip ini dan tag vX.Y.Z dipakai UpdateInstaller.swift untuk mengunduh, jangan diubah.
   ZIP="$OUT/MacEqualizer-$VERSION.zip"
   (cd "$OUT" && ditto -c -k --keepParent MacEqualizer.app "${ZIP:t}")
   ls -lh "$ZIP"

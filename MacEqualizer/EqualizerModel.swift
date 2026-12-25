@@ -27,6 +27,7 @@ struct EQPreset: Codable, Identifiable, Hashable {
 final class EqualizerModel: ObservableObject {
     let engine = AudioTapEngine()
     let updates = UpdateChecker()
+    let installer = UpdateInstaller()
 
     @Published var gains: [Float] {
         didSet {
@@ -118,14 +119,7 @@ final class EqualizerModel: ObservableObject {
         self.presetName = matchingPresetName()
 
         pushToEngine()
-        if isOn {
-            engine.start { [weak self] isRunning in
-                guard let self, !isRunning else { return }
-                self.isOn = false
-                // Pilihan pengguna tetap "nyala", supaya dicoba lagi saat app dibuka berikutnya.
-                self.defaults.set(true, forKey: Key.isOn)
-            }
-        }
+        startEngineIfOn()
 
         // Ganti perangkat output bisa mengubah sample rate, yang sedikit menggeser kurva filter.
         // @Published memancarkan nilai sebelum properti diisi, jadi tunggu satu putaran main queue
@@ -201,7 +195,24 @@ final class EqualizerModel: ObservableObject {
         engine.shutdown()
     }
 
+    func installUpdate() {
+        guard let version = updates.newVersion else { return }
+        installer.install(version: version,
+                          stopAudio: { [weak self] in self?.shutdown() },
+                          resumeAudio: { [weak self] in self?.startEngineIfOn() })
+    }
+
     // MARK: - Private
+
+    private func startEngineIfOn() {
+        guard isOn else { return }
+        engine.start { [weak self] isRunning in
+            guard let self, !isRunning else { return }
+            self.isOn = false
+            // Pilihan pengguna tetap "nyala", supaya dicoba lagi saat app dibuka berikutnya.
+            self.defaults.set(true, forKey: Key.isOn)
+        }
+    }
 
     private func pushToEngine() {
         engine.apply(gains: gains, preampDB: preamp)

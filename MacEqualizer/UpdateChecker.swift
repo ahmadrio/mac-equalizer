@@ -2,7 +2,7 @@ import Combine
 import Foundation
 
 /// Mengecek versi terbaru di GitHub sekali sehari, lalu memberi tahu lewat panel.
-/// App tidak mengunduh atau memasang apa pun. API kelas ini dipanggil dari main thread.
+/// Pemasangannya ada di `UpdateInstaller`. API kelas ini dipanggil dari main thread.
 final class UpdateChecker: ObservableObject {
     /// Halaman unduhan. Alamatnya tetap di sini, tidak diambil dari jawaban server.
     static let releasePage = URL(string: "https://github.com/ahmadrio/mac-equalizer/releases/latest")!

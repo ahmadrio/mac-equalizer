@@ -14,7 +14,7 @@ Equalizer 10 band gratis untuk macOS. Bekerja untuk **semua suara** di Mac (Spot
 - Otomatis pindah saat output berganti (speaker → headphone/AirPods)
 - Opsi buka otomatis saat login
 - Pengaturan tersimpan otomatis
-- Pemberitahuan di panel saat ada versi baru
+- Pemberitahuan di panel saat ada versi baru, dan pembaruan satu klik
 
 ## Kebutuhan / Requirements
 
@@ -55,7 +55,8 @@ Saat EQ dimatikan atau aplikasi ditutup, tap dihapus dan suara kembali normal.
 
 - Latensi bertambah sedikit (beberapa milidetik). Untuk musik dan video tidak terasa.
 - Audio hanya diproses di memori, tidak pernah direkam atau dikirim ke mana pun.
-- Sekali sehari aplikasi mengecek nomor versi terbaru di GitHub. Pengaturan Anda tidak ikut dikirim, dan pembaruan tidak diunduh atau dipasang otomatis.
+- Sekali sehari aplikasi mengecek nomor versi terbaru di GitHub. Pengaturan Anda tidak ikut dikirim.
+- Pembaruan hanya diunduh dan dipasang setelah Anda menekan tombolnya, dan hanya kalau tanda tangannya sama dengan aplikasi yang sudah terpasang.
 
 ## Lisensi / License
 

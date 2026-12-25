@@ -4,6 +4,7 @@ struct EqualizerView: View {
     @ObservedObject var model: EqualizerModel
     @ObservedObject var engine: AudioTapEngine
     @ObservedObject var updates: UpdateChecker
+    @ObservedObject var installer: UpdateInstaller
 
     @State private var isNamingPreset = false
     @State private var newPresetName = ""
@@ -14,6 +15,7 @@ struct EqualizerView: View {
         self.model = model
         self.engine = model.engine
         self.updates = model.updates
+        self.installer = model.installer
     }
 
     var body: some View {
@@ -83,11 +85,7 @@ struct EqualizerView: View {
                 Spacer(minLength: 0)
                 // Kolom nama preset butuh tempatnya, jadi pemberitahuan ini disembunyikan dulu.
                 if !isNamingPreset, let version = updates.newVersion {
-                    Button("Versi \(version) tersedia", systemImage: "arrow.down.circle") {
-                        NSWorkspace.shared.open(UpdateChecker.releasePage)
-                    }
-                    .buttonStyle(.glass)
-                    .help("Buka halaman unduhan di GitHub")
+                    updateButton(version)
                 }
             }
             .controlSize(.large)
@@ -172,6 +170,28 @@ struct EqualizerView: View {
         Button("Batal") { setNaming(false) }
             .buttonStyle(.glass)
             .glassEffectID("delete", in: glass)
+    }
+
+    @ViewBuilder
+    private func updateButton(_ version: String) -> some View {
+        switch installer.state {
+        case .idle:
+            Button("Perbarui ke \(version)", systemImage: "arrow.down.circle") { model.installUpdate() }
+                .buttonStyle(.glass)
+                .help("Unduh dan pasang versi \(version). Aplikasi terbuka lagi sendiri, suara terputus sebentar.")
+        case .installing:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Memperbarui…").foregroundStyle(.secondary)
+            }
+            .padding(.trailing, 4)
+        case .failed:
+            Button("Gagal, unduh manual", systemImage: "exclamationmark.triangle") {
+                NSWorkspace.shared.open(UpdateChecker.releasePage)
+            }
+            .buttonStyle(.glass)
+            .help("Versi \(version) tidak bisa dipasang otomatis. Buka halaman unduhan di GitHub.")
+        }
     }
 
     private var trimmedPresetName: String {
