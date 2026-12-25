@@ -57,13 +57,12 @@ final class EqualizerModel: ObservableObject {
         didSet {
             guard isOn != oldValue else { return }
             if isOn {
-                engine.start()
+                engine.start { [weak self] isRunning in
+                    // Kalau gagal menyala, kembalikan toggle ke posisi mati.
+                    if !isRunning { self?.isOn = false }
+                }
             } else {
                 engine.stop()
-            }
-            // Kalau gagal menyala, kembalikan toggle ke posisi mati.
-            if isOn && !engine.isRunning {
-                DispatchQueue.main.async { self.isOn = false }
             }
             save()
         }
@@ -119,8 +118,12 @@ final class EqualizerModel: ObservableObject {
 
         pushToEngine()
         if isOn {
-            engine.start()
-            if !engine.isRunning { isOn = false }
+            engine.start { [weak self] isRunning in
+                guard let self, !isRunning else { return }
+                self.isOn = false
+                // Pilihan pengguna tetap "nyala", supaya dicoba lagi saat app dibuka berikutnya.
+                self.defaults.set(true, forKey: Key.isOn)
+            }
         }
 
         // Ganti perangkat output bisa mengubah sample rate, yang sedikit menggeser kurva filter.
@@ -194,7 +197,7 @@ final class EqualizerModel: ObservableObject {
     }
 
     func shutdown() {
-        engine.stop()
+        engine.shutdown()
     }
 
     // MARK: - Private

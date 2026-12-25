@@ -55,6 +55,8 @@ struct EqualizerView: View {
                 Button("Cek izin") { model.openPrivacySettings() }
                     .buttonStyle(.link)
             }
+        } else if engine.isStarting {
+            ConnectingStatus()
         } else if engine.isRunning {
             Text("Output: \(engine.outputName)")
         } else {
@@ -230,6 +232,19 @@ struct EqualizerView: View {
                 .buttonStyle(.glass)
                 .keyboardShortcut("q")
         }
+    }
+}
+
+/// Status saat menyambung. Kalau lama, kemungkinan macOS sedang menunggu jawaban izin audio.
+private struct ConnectingStatus: View {
+    @State private var isSlow = false
+
+    var body: some View {
+        Text(isSlow ? "Masih menyambungkan. Kalau macOS meminta izin audio, pilih Allow." : "Menyambungkan ke audio…")
+            .task {
+                try? await Task.sleep(for: .seconds(1.5))
+                isSlow = true
+            }
     }
 }
 
