@@ -154,8 +154,17 @@ struct EqualizerView: View {
 
     @ViewBuilder
     private var namingControls: some View {
-        TextField("Nama preset", text: $newPresetName)
+        TextField("Nama preset", text: $newPresetName, prompt: Text(verbatim: ""))
             .textFieldStyle(.plain)
+            // Petunjuk bawaan digambar terlalu tinggi saat kolom ini aktif, jadi digambar sendiri.
+            .overlay(alignment: .leading) {
+                if newPresetName.isEmpty {
+                    Text("Nama preset")
+                        .foregroundStyle(.placeholder)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             .focused($isNameFocused)
             .onSubmit(savePreset)
             .onExitCommand { setNaming(false) }
