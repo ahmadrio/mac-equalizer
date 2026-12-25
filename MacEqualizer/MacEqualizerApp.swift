@@ -18,6 +18,10 @@ struct MacEqualizerApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = EqualizerModel()
 
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        model.updates.start()
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         // Lepas tap & aggregate device supaya suara langsung kembali normal.
         model.shutdown()

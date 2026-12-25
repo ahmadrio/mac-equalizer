@@ -26,6 +26,7 @@ struct EQPreset: Codable, Identifiable, Hashable {
 /// State aplikasi: nilai slider, preset, dan sambungan ke engine audio.
 final class EqualizerModel: ObservableObject {
     let engine = AudioTapEngine()
+    let updates = UpdateChecker()
 
     @Published var gains: [Float] {
         didSet {

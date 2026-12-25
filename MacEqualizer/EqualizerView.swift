@@ -3,6 +3,7 @@ import SwiftUI
 struct EqualizerView: View {
     @ObservedObject var model: EqualizerModel
     @ObservedObject var engine: AudioTapEngine
+    @ObservedObject var updates: UpdateChecker
 
     @State private var isNamingPreset = false
     @State private var newPresetName = ""
@@ -12,6 +13,7 @@ struct EqualizerView: View {
     init(model: EqualizerModel) {
         self.model = model
         self.engine = model.engine
+        self.updates = model.updates
     }
 
     var body: some View {
@@ -79,6 +81,14 @@ struct EqualizerView: View {
                     presetControls
                 }
                 Spacer(minLength: 0)
+                // Kolom nama preset butuh tempatnya, jadi pemberitahuan ini disembunyikan dulu.
+                if !isNamingPreset, let version = updates.newVersion {
+                    Button("Versi \(version) tersedia", systemImage: "arrow.down.circle") {
+                        NSWorkspace.shared.open(UpdateChecker.releasePage)
+                    }
+                    .buttonStyle(.glass)
+                    .help("Buka halaman unduhan di GitHub")
+                }
             }
             .controlSize(.large)
             // Tinggi tetap, supaya panel tidak bergeser saat berganti ke kolom nama.
