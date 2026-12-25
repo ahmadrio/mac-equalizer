@@ -17,7 +17,7 @@ final class UpdateChecker: ObservableObject {
         static let latestTag = "updateLatestTag"
     }
 
-    private let currentVersion: String
+    let currentVersion: String
     private let defaults: UserDefaults
     private let fetch: () async throws -> Data
     private let scheduler = NSBackgroundActivityScheduler(identifier: "id.ahmadrio.MacEqualizer.update-check")

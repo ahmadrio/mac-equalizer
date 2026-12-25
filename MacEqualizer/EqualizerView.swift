@@ -35,8 +35,14 @@ struct EqualizerView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Equalizer")
-                    .font(.headline)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("Equalizer")
+                        .font(.headline)
+                    Text(updates.currentVersion)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("Versi \(updates.currentVersion)")
+                }
                 statusText
                     .font(.caption)
                     .foregroundStyle(.secondary)
