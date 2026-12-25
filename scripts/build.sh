@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Build MacEqualizer tanpa Xcode, cukup dengan Command Line Tools (swiftc + codesign).
 # Meniru setting target di MacEqualizer.xcodeproj:
-#   macOS 14.2, Swift 5, Info.plist dari Config/, hardened runtime,
+#   macOS 26.0, Swift 5, Info.plist dari Config/, hardened runtime,
 #   entitlement audio-input (setara ENABLE_RESOURCE_ACCESS_AUDIO_INPUT).
 # Versi diambil dari MARKETING_VERSION / CURRENT_PROJECT_VERSION di project Xcode,
 # jadi untuk rilis baru cukup ubah dua nilai itu.
@@ -53,7 +53,7 @@ cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/"
 compile() { # compile <arch> <output> <flag swiftc tambahan...>
   local arch=$1 out=$2; shift 2
   swiftc -swift-version 5 "$@" \
-    -target "$arch-apple-macos14.2" -sdk "$SDK" \
+    -target "$arch-apple-macos26.0" -sdk "$SDK" \
     -module-name MacEqualizer \
     "$ROOT"/MacEqualizer/*.swift \
     -o "$out"
@@ -81,7 +81,7 @@ pb "Add :CFBundlePackageType string APPL"
 pb "Add :CFBundleInfoDictionaryVersion string 6.0"
 pb "Add :CFBundleShortVersionString string $VERSION"
 pb "Add :CFBundleVersion string $BUILD"
-pb "Add :LSMinimumSystemVersion string 14.2"
+pb "Add :LSMinimumSystemVersion string 26.0"
 pb "Add :LSApplicationCategoryType string public.app-category.music"
 pb "Add :NSHumanReadableCopyright string '© 2026 Ahmad Rio. MIT License.'"
 plutil -lint "$PLIST"

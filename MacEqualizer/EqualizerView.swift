@@ -6,6 +6,8 @@ struct EqualizerView: View {
 
     @State private var isNamingPreset = false
     @State private var newPresetName = ""
+    @FocusState private var isNameFocused: Bool
+    @Namespace private var glass
 
     init(model: EqualizerModel) {
         self.model = model
@@ -13,16 +15,15 @@ struct EqualizerView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             header
             presetRow
             sliders
-                .opacity(model.isOn ? 1 : 0.45)
-            Divider()
             footer
         }
-        .padding(16)
-        .frame(width: 540)
+        .buttonBorderShape(.capsule)
+        .padding(18)
+        .frame(width: 560)
     }
 
     // MARK: - Header
@@ -63,75 +64,141 @@ struct EqualizerView: View {
 
     // MARK: - Preset
 
+    /// Sama dengan tinggi tombol glass berukuran .large.
+    private static let presetRowHeight: CGFloat = 28
+
+    /// Semua glass di baris ini berbagi satu container supaya bisa menyatu dan berubah bentuk.
     private var presetRow: some View {
-        HStack(spacing: 8) {
-            if isNamingPreset {
-                TextField("Nama preset", text: $newPresetName)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(maxWidth: 200)
-                    .onSubmit(savePreset)
-                Button("Simpan", action: savePreset)
-                    .disabled(newPresetName.trimmingCharacters(in: .whitespaces).isEmpty)
-                Button("Batal") { isNamingPreset = false }
-            } else {
-                Menu(model.presetName.isEmpty ? "Manual" : model.presetName) {
-                    Section("Bawaan") {
-                        ForEach(EQPreset.builtIn) { preset in
-                            Button(preset.name) { model.applyPreset(preset) }
-                        }
-                    }
-                    if !model.customPresets.isEmpty {
-                        Section("Preset saya") {
-                            ForEach(model.customPresets) { preset in
-                                Button(preset.name) { model.applyPreset(preset) }
-                            }
-                        }
-                    }
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                if isNamingPreset {
+                    namingControls
+                } else {
+                    presetControls
                 }
-                .frame(maxWidth: 200)
-
-                Button {
-                    newPresetName = ""
-                    isNamingPreset = true
-                } label: {
-                    Image(systemName: "square.and.arrow.down")
-                }
-                .help("Simpan pengaturan ini sebagai preset")
-
-                if model.isCustom(model.presetName) {
-                    Button {
-                        model.deleteCustomPreset(named: model.presetName)
-                    } label: {
-                        Image(systemName: "trash")
-                    }
-                    .help("Hapus preset \"\(model.presetName)\"")
-                }
+                Spacer(minLength: 0)
             }
-            Spacer()
+            .controlSize(.large)
+            // Tinggi tetap, supaya panel tidak bergeser saat berganti ke kolom nama.
+            .frame(height: 30)
         }
     }
 
+    @ViewBuilder
+    private var presetControls: some View {
+        Menu {
+            Section("Bawaan") {
+                ForEach(EQPreset.builtIn) { preset in
+                    Button(preset.name) { model.applyPreset(preset) }
+                }
+            }
+            if !model.customPresets.isEmpty {
+                Section("Preset saya") {
+                    ForEach(model.customPresets) { preset in
+                        Button(preset.name) { model.applyPreset(preset) }
+                    }
+                }
+            }
+        } label: {
+            HStack {
+                Text(model.presetName.isEmpty ? "Manual" : model.presetName)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.up.chevron.down")
+                    .imageScale(.small)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 12)
+            .frame(width: 200, height: Self.presetRowHeight)
+            .contentShape(.capsule)
+        }
+        // Menu mengabaikan .buttonStyle(.glass) di macOS, jadi glass dipasang langsung.
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .glassEffectID("preset", in: glass)
+        .help("Pilih preset")
+
+        Button("Simpan preset", systemImage: "square.and.arrow.down") {
+            newPresetName = ""
+            setNaming(true)
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .glassEffectID("save", in: glass)
+        .help("Simpan pengaturan ini sebagai preset")
+
+        if model.isCustom(model.presetName) {
+            Button("Hapus preset", systemImage: "trash") {
+                withAnimation { model.deleteCustomPreset(named: model.presetName) }
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .glassEffectID("delete", in: glass)
+            .help("Hapus preset \"\(model.presetName)\"")
+        }
+    }
+
+    @ViewBuilder
+    private var namingControls: some View {
+        TextField("Nama preset", text: $newPresetName)
+            .textFieldStyle(.plain)
+            .focused($isNameFocused)
+            .onSubmit(savePreset)
+            .onExitCommand { setNaming(false) }
+            .padding(.horizontal, 12)
+            .frame(width: 200, height: Self.presetRowHeight)
+            .glassEffect(.regular.interactive(), in: .capsule)
+            .glassEffectID("preset", in: glass)
+        Button("Simpan", action: savePreset)
+            .buttonStyle(.glassProminent)
+            .disabled(trimmedPresetName.isEmpty)
+            .glassEffectID("save", in: glass)
+        Button("Batal") { setNaming(false) }
+            .buttonStyle(.glass)
+            .glassEffectID("delete", in: glass)
+    }
+
+    private var trimmedPresetName: String {
+        newPresetName.trimmingCharacters(in: .whitespaces)
+    }
+
+    private func setNaming(_ isNaming: Bool) {
+        withAnimation { isNamingPreset = isNaming }
+        isNameFocused = isNaming
+    }
+
     private func savePreset() {
+        guard !trimmedPresetName.isEmpty else { return }
         model.saveCustomPreset(named: newPresetName)
-        isNamingPreset = false
+        setNaming(false)
     }
 
     // MARK: - Slider
 
+    /// Area ini sengaja tanpa glass: slider sudah glass, dan latar polos menjaga angka tetap terbaca.
     private var sliders: some View {
-        HStack(alignment: .top, spacing: 0) {
-            BandColumn(title: "PRE", value: $model.preamp)
-                .frame(width: 44)
+        HStack(spacing: 8) {
+            BandColumn(title: "PRE", label: "Preamp", value: $model.preamp)
+                .frame(width: 48)
                 .disabled(model.isAutoPreampOn)
-                .opacity(model.isAutoPreampOn ? 0.6 : 1)
                 .help(model.isAutoPreampOn ? "Diatur otomatis. Matikan Auto preamp untuk mengatur manual." : "Preamp")
-            Divider()
-                .frame(height: 190)
-                .padding(.horizontal, 6)
-            ForEach(EQBands.frequencies.indices, id: \.self) { index in
-                BandColumn(title: EQBands.labels[index], value: gainBinding(index))
+                .sliderGroup()
+            HStack(spacing: 0) {
+                ForEach(EQBands.frequencies.indices, id: \.self) { index in
+                    BandColumn(
+                        title: EQBands.labels[index],
+                        label: "Band \(EQBands.labels[index]) Hz",
+                        value: gainBinding(index)
+                    )
                     .frame(maxWidth: .infinity)
+                }
             }
+            .padding(.horizontal, 4)
+            .sliderGroup()
         }
         .disabled(!model.isOn)
     }
@@ -151,6 +218,7 @@ struct EqualizerView: View {
     private var footer: some View {
         HStack(spacing: 10) {
             Button("Reset") { model.reset() }
+                .buttonStyle(.glass)
                 .help("Kembalikan semua band dan preamp ke 0 dB")
             Toggle("Auto preamp", isOn: $model.isAutoPreampOn)
                 .toggleStyle(.checkbox)
@@ -159,28 +227,32 @@ struct EqualizerView: View {
             Toggle("Buka saat login", isOn: $model.launchAtLogin)
                 .toggleStyle(.checkbox)
             Button("Keluar") { NSApplication.shared.terminate(nil) }
+                .buttonStyle(.glass)
                 .keyboardShortcut("q")
         }
-        .controlSize(.small)
     }
 }
 
 /// Satu kolom band: nilai dB di atas, slider vertikal, label frekuensi di bawah.
 private struct BandColumn: View {
     let title: String
+    let label: String
     @Binding var value: Float
 
+    @Environment(\.isEnabled) private var isEnabled
+
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             Text(formatted)
-                .font(.system(size: 10, weight: .medium).monospacedDigit())
+                .font(.caption.weight(.medium).monospacedDigit())
                 .foregroundStyle(value == 0 ? .secondary : .primary)
-            VerticalSlider(value: $value, range: EQBands.gainRange)
+            BandSlider(value: $value, range: EQBands.gainRange, label: label, valueDescription: "\(formatted) dB")
                 .frame(height: 160)
             Text(title)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
         }
+        .opacity(isEnabled ? 1 : 0.5)
     }
 
     private var formatted: String {
@@ -190,62 +262,10 @@ private struct BandColumn: View {
     }
 }
 
-/// Slider vertikal sederhana dengan langkah 0,5 dB. Klik dua kali untuk kembali ke 0.
-private struct VerticalSlider: View {
-    @Binding var value: Float
-    let range: ClosedRange<Float>
-
-    private let knobSize: CGFloat = 14
-
-    var body: some View {
-        GeometryReader { geo in
-            let height = geo.size.height - knobSize
-            let span = range.upperBound - range.lowerBound
-            let knobY = CGFloat((range.upperBound - value) / span) * height + knobSize / 2
-            let zeroY = CGFloat((range.upperBound - 0) / span) * height + knobSize / 2
-
-            ZStack(alignment: .top) {
-                Capsule()
-                    .fill(Color.secondary.opacity(0.2))
-                    .frame(width: 4)
-                    .padding(.vertical, knobSize / 2)
-
-                Rectangle()
-                    .fill(Color.accentColor)
-                    .frame(width: 4, height: abs(knobY - zeroY))
-                    .offset(y: min(knobY, zeroY))
-
-                Rectangle()
-                    .fill(Color.secondary.opacity(0.5))
-                    .frame(width: 10, height: 1)
-                    .offset(y: zeroY)
-
-                Circle()
-                    .fill(Color.white)
-                    .overlay(Circle().stroke(Color.black.opacity(0.15), lineWidth: 0.5))
-                    .shadow(color: .black.opacity(0.25), radius: 1, y: 0.5)
-                    .frame(width: knobSize, height: knobSize)
-                    .offset(y: knobY - knobSize / 2)
-            }
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { drag in
-                        let y = min(max(drag.location.y - knobSize / 2, 0), height)
-                        let raw = range.upperBound - Float(y / max(height, 1)) * span
-                        value = ((raw * 2).rounded() / 2).clamped(to: range)
-                    }
-            )
-            .simultaneousGesture(
-                TapGesture(count: 2).onEnded { value = 0 }
-            )
-        }
-    }
-}
-
-private extension Comparable {
-    func clamped(to limits: ClosedRange<Self>) -> Self {
-        min(max(self, limits.lowerBound), limits.upperBound)
+private extension View {
+    /// Kelompok slider dengan latar polos, pengganti garis pemisah.
+    func sliderGroup() -> some View {
+        padding(.vertical, 12)
+            .background(.quinary, in: .rect(cornerRadius: 16))
     }
 }

@@ -17,8 +17,8 @@ Equalizer 10 band gratis untuk macOS. Bekerja untuk **semua suara** di Mac (Spot
 
 ## Kebutuhan / Requirements
 
-- macOS 14.2 Sonoma atau lebih baru (memakai Core Audio Process Tap)
-- Xcode 16 atau lebih baru untuk build
+- macOS 26 Tahoe atau lebih baru (tampilan Liquid Glass). Untuk macOS 14.2 sampai 15, pakai [v1.0.1](https://github.com/ahmadrio/mac-equalizer/releases/tag/v1.0.1)
+- Xcode 26 atau lebih baru untuk build
 
 ## Build
 
