@@ -34,6 +34,12 @@ final class AudioTapEngine: ObservableObject {
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var ioProcID: AudioDeviceIOProcID?
+    private var idleTimer: DispatchSourceTimer?
+    private var idleChecks = 0
+
+    /// Mesin diistirahatkan setelah sekian kali pemeriksaan berturut-turut tanpa suara (30 detik).
+    private static let idleChecksBeforeRest = 3
+    private let idleCheckInterval: TimeInterval
 
     private struct Parameters {
         var gains: [Float] = Array(repeating: 0, count: EQBands.frequencies.count)
@@ -49,7 +55,8 @@ final class AudioTapEngine: ObservableObject {
     private var generation = 0
     private var restartWork: DispatchWorkItem?
 
-    init() {
+    init(idleCheckInterval: TimeInterval = 10) {
+        self.idleCheckInterval = idleCheckInterval
         installDefaultDeviceListener()
         refreshOutputName()
     }
@@ -174,6 +181,7 @@ final class AudioTapEngine: ObservableObject {
         ioProcID = newProcID
 
         try check(AudioDeviceStart(aggregateID, ioProcID), "Menyalakan audio")
+        startIdleTimer()
         return sampleRate
     }
 
@@ -184,6 +192,8 @@ final class AudioTapEngine: ObservableObject {
     }
 
     private func teardown() {
+        idleTimer?.cancel()
+        idleTimer = nil
         if aggregateID.isValid {
             if let ioProcID {
                 AudioDeviceStop(aggregateID, ioProcID)
@@ -198,6 +208,44 @@ final class AudioTapEngine: ObservableObject {
             AudioHardwareDestroyProcessTap(tapID)
         }
         tapID = AudioObjectID(kAudioObjectUnknown)
+    }
+
+    // MARK: - Istirahat saat hening
+
+    /// Selama IO berjalan, Core Audio mencegah Mac tidur otomatis walaupun tidak ada suara.
+    /// Karena itu IO dihentikan kalau tidak ada aplikasi lain yang sedang memutar audio.
+    private func startIdleTimer() {
+        idleChecks = 0
+        let timer = DispatchSource.makeTimerSource(queue: controlQueue)
+        timer.schedule(deadline: .now() + idleCheckInterval, repeating: idleCheckInterval,
+                       leeway: .milliseconds(Int(idleCheckInterval * 200)))
+        timer.setEventHandler { [weak self] in self?.restIfIdle() }
+        timer.resume()
+        idleTimer = timer
+    }
+
+    private func restIfIdle() {
+        idleChecks = isIdle() ? idleChecks + 1 : 0
+        guard idleChecks >= Self.idleChecksBeforeRest else { return }
+        idleChecks = 0
+
+        // Dengan TapAutoStart, start di sini tidak langsung menjalankan IO,
+        // tetapi menunggu aplikasi berikutnya yang memutar audio.
+        AudioDeviceStop(aggregateID, ioProcID)
+        guard AudioDeviceStart(aggregateID, ioProcID) != noErr else { return }
+        DispatchQueue.main.async { [self] in
+            guard isRunning else { return }
+            stop()
+            start()
+        }
+    }
+
+    /// IO masih berjalan, padahal tidak ada aplikasi lain yang memutar audio.
+    /// Kalau daftar proses gagal dibaca, anggap masih ada suara supaya audio tidak terputus.
+    private func isIdle() -> Bool {
+        let ownProcess = AudioObjectID.currentProcessObject()
+        guard ownProcess.isRunningOutput(), let processes = try? AudioObjectID.processObjects() else { return false }
+        return !processes.contains { $0 != ownProcess && $0.isRunningOutput() }
     }
 
     // MARK: - Ganti perangkat output (mis. colok headphone / AirPods)

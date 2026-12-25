@@ -50,6 +50,27 @@ extension AudioObjectID {
         return status == noErr ? objectID : AudioObjectID(kAudioObjectUnknown)
     }
 
+    /// Semua proses yang sedang tersambung ke Core Audio.
+    static func processObjects() throws -> [AudioObjectID] {
+        var address = Self.address(kAudioHardwarePropertyProcessObjectList)
+        var size = UInt32(0)
+        try check(AudioObjectGetPropertyDataSize(systemObject, &address, 0, nil, &size), "Membaca daftar proses audio")
+        var objects = [AudioObjectID](repeating: AudioObjectID(kAudioObjectUnknown),
+                                      count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        try check(AudioObjectGetPropertyData(systemObject, &address, 0, nil, &size, &objects),
+                  "Membaca daftar proses audio")
+        // Daftarnya bisa memendek di antara dua panggilan di atas.
+        return Array(objects.prefix(Int(size) / MemoryLayout<AudioObjectID>.size))
+    }
+
+    /// Untuk process object: apakah proses ini sedang memutar audio.
+    func isRunningOutput() -> Bool {
+        var address = Self.address(kAudioProcessPropertyIsRunningOutput)
+        var value = UInt32(0)
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        return AudioObjectGetPropertyData(self, &address, 0, nil, &size, &value) == noErr && value != 0
+    }
+
     func readString(_ selector: AudioObjectPropertySelector) throws -> String {
         var address = Self.address(selector)
         var value: Unmanaged<CFString>?
