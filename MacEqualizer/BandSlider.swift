@@ -30,7 +30,7 @@ struct BandSlider: NSViewRepresentable {
         context.coordinator.value = $value
         slider.isEnabled = context.environment.isEnabled
         // Nilai dari model tidak dibulatkan: Auto preamp memakai kelipatan 0,1 dB.
-        if slider.floatValue != value { slider.floatValue = value }
+        if slider.floatValue != value { slider.show(Double(value)) }
         slider.setAccessibilityValueDescription(valueDescription)
     }
 
@@ -53,17 +53,42 @@ struct BandSlider: NSViewRepresentable {
 /// NSSlider dengan langkah tetap 0,5 dB untuk mouse, keyboard, dan VoiceOver.
 final class SteppedSlider: NSSlider {
     private let step = 0.5
+    /// Nilai yang seharusnya tampil. Lihat updateCell(_:).
+    private var shownValue = 0.0
+    private var isDragging = false
+    private var releaseTime = -TimeInterval.infinity
+
+    func show(_ newValue: Double) {
+        // Dicatat lebih dulu, karena mengubah doubleValue langsung memanggil updateCell(_:).
+        shownValue = min(max(newValue, minValue), maxValue)
+        doubleValue = shownValue
+    }
 
     func snapToStep() {
-        doubleValue = (doubleValue / step).rounded() * step
+        show((doubleValue / step).rounded() * step)
+    }
+
+    /// Sekitar 0,2 detik setelah mouse dilepas, di akhir animasi kaca pada knob, NSSlider
+    /// menaruh kembali posisi mouse mentah tanpa mengirim action. Tanpa koreksi ini, knob
+    /// bisa berbeda dari nilai EQ setelah klik dua kali, tombol panah, atau ganti preset.
+    override func updateCell(_ cell: NSCell) {
+        let justReleased = !isDragging && ProcessInfo.processInfo.systemUptime - releaseTime < 1
+        if justReleased, doubleValue != shownValue { doubleValue = shownValue }
+        super.updateCell(cell)
     }
 
     override func mouseDown(with event: NSEvent) {
         guard isEnabled else { return }
+        // macOS tidak memberi fokus ke slider saat diklik. Dengan ini, setelah klik
+        // nilainya bisa disetel halus lewat tombol panah.
+        window?.makeFirstResponder(self)
         if event.clickCount == 2 {
             set(neutralValue)
         } else {
+            isDragging = true
             super.mouseDown(with: event)
+            isDragging = false
+            releaseTime = ProcessInfo.processInfo.systemUptime
         }
     }
 
@@ -85,10 +110,9 @@ final class SteppedSlider: NSSlider {
         return true
     }
 
-    /// NSSlider sendiri yang membatasi nilai ke minValue...maxValue.
     private func set(_ newValue: Double) {
         guard isEnabled else { return }
-        doubleValue = newValue
+        show(newValue)
         sendAction(action, to: target)
     }
 }
